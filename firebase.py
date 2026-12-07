@@ -4,8 +4,8 @@ import os
 import firebase_admin
 from firebase_admin import credentials, firestore
 
-from .config import get_settings
-from .logging_config import log
+from config import get_settings
+from logging_config import log
 
 logger = logging.getLogger("cdm.firebase")
 
