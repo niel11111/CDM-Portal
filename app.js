@@ -925,7 +925,7 @@ $('#rno').addEventListener('input', (e) => { const d = e.target.value.replace(/\
 document.querySelectorAll('input[type=password]').forEach((i) => {
   const w = document.createElement('div'); w.className = 'pw'; i.before(w); w.append(i);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'eye'; b.textContent = '👁️'; b.setAttribute('aria-label', 'Show password');
-  b.onclick = () => { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '' : '👁️'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
+  b.onclick = () => { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '👁️' : '👁️'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
   w.append(b);
 });
 
