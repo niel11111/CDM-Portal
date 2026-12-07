@@ -4,7 +4,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from firebase_admin import auth as fb_auth
 
-from .logging_config import log
+from logging_config import log
 
 logger = logging.getLogger("cdm.auth")
 bearer = HTTPBearer(auto_error=False)  # we raise our own 401 so the message is consistent
