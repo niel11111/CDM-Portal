@@ -8,9 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from config import get_settings
-from .firebase import init_firebase
-from .logging_config import log, setup_logging
-from .routers import announcements
+from firebase import init_firebase
+from logging_config import log, setup_logging
+from routers import announcements
 
 settings = get_settings()
 setup_logging(settings.log_level)
