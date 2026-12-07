@@ -318,7 +318,7 @@ V.grades = () => {
     let last = null;
     const body = rows.map(({ e, c, y }) => { const g = classGrade(e), head = gYear === 'all' && y !== last ? `<tr class="grp"><td colspan="5">${esc(y || 'Other')}</td></tr>` : ''; last = y;
       return head + `<tr><td>${esc(c?.code)}</td><td>${f2(e.midterm_score)}</td><td>${f2(e.final_score)}</td><td><b>${f2(g)}</b></td><td class="${passed(g) ? 'pass' : 'fail'}">${passed(g) ? 'Passed' : 'Failed'}</td></tr>`; }).join('');
-    return `<h2>My Grades</h2>${yearChips(counts)}<div class="card"><table><tr><th>Subject</th><th>Midterm</th><th>Final</th><th>Grade</th><th>Remark</th></tr>${body || `<tr><td colspan="5" class="muted">No published grades${gYear === 'all' ? '' : ' for ' + gYear} yet.</td></tr>`}</table></div>${gwa ? `<p class="muted">${gYear === 'all' ? 'Overall' : gYear} GWA: <b>${f2(gwa)}</b> • 3.00 or better passes</p>` : ''}`;
+    return `<h2>My Grades</h2>${yearChips(counts)}<div class="card"><table><tr><th>Subject</th><th>Midterm</th><th>Final</th><th>Grade</th><th>Remark</th></tr>${body || `<tr><td colspan="5" class="muted">No published grades${gYear === 'all' ? '' : ' for ' + gYear} yet.</td></tr>`}</table></div>${gwa ? `<p class="muted">${gYear === 'all' ? 'Overall' : gYear} GWA: <b>${f2(gwa)}</b> • 3.00 or higher to pass</p>` : ''}`;
   }
   const cl = myClasses(); if (!cl.length) return '<h2>Grades</h2><div class="card muted">No classes.</div>';
   const stu = (id) => D.students.find((x) => x.id === id), rosterOf = (c) => D.enrollments.filter((e) => e.class_id === c.id);
