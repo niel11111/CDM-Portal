@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from ..auth import get_current_user, require_admin
-from ..firebase import get_db
-from ..logging_config import log
-from ..models import Announcement, AnnouncementCreate, AnnouncementUpdate, Summary
-from ..services import gemini
+from auth import get_current_user, require_admin
+from firebase import get_db
+from logging_config import log
+from models import Announcement, AnnouncementCreate, AnnouncementUpdate, Summary
+import gemini
 
 logger = logging.getLogger("cdm.announcements")
 router = APIRouter(prefix="/announcements", tags=["Announcements"])
