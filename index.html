@@ -5,9 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CDM Portal</title>
 <link rel="icon" href="cdm.png">
+<style>
+/* loading screen (inline so it paints before style.css arrives) */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff;font-family:system-ui,sans-serif;background-color:#04230f;background-image:radial-gradient(120% 80% at 50% 25%,#0f8a45 0%,#0a5f30 45%,#04230f 100%);transition:opacity .5s ease,visibility .5s}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
+#splash .sp-logo{position:relative;width:112px;height:112px;margin-bottom:22px}
+#splash .sp-logo img{display:block;width:100%;height:100%;border-radius:50%;background:#fff;box-shadow:0 6px 22px #0006}
+#splash .sp-logo::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid #f5d90a33;border-top-color:#f5d90a;animation:sp-spin 1s linear infinite}
+#splash b{font-size:19px;letter-spacing:1.5px;color:#f5d90a}
+#splash small{font-size:14px;color:#d4ecdc}
+@keyframes sp-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}#splash .sp-logo::before{animation:none;border-color:#f5d90a}}
+</style>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite" aria-label="Loading CDM Portal">
+  <div class="sp-logo"><img src="cdm.png" alt="" width="112" height="112"></div>
+  <b>COLEGIO DE MONTALBAN</b>
+  <small>Loading the portal…</small>
+</div>
 <div id="login" class="lbg">
   <div class="lchoose" id="choosecard">
     <img class="llogo" src="cdm.png" alt="Colegio de Montalban logo">
@@ -98,5 +115,18 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
 <script src="app.js"></script>
+<script>
+(function(){
+  var sp=document.getElementById('splash'),start=Date.now(),done=false;
+  function hide(){
+    if(done||!sp)return;done=true;
+    sp.classList.add('out');
+    setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},600);
+  }
+  function ready(){var wait=Math.max(0,900-(Date.now()-start));setTimeout(hide,wait);}
+  if(document.readyState==='complete')ready();else window.addEventListener('load',ready);
+  setTimeout(hide,10000);
+})();
+</script>
 </body>
 </html>
