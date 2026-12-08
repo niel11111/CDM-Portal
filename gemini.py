@@ -3,8 +3,8 @@ import time
 
 from google import genai
 
-from config import get_settings
-from logging_config import log
+from ..config import get_settings
+from ..logging_config import log
 
 logger = logging.getLogger("cdm.gemini")
 
