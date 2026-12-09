@@ -1,11 +1,12 @@
+// show any script error on screen so buttons never fail silently
 window.addEventListener('error', (e) => { const m = document.querySelector('#err'); if (m) m.textContent = 'Error: ' + e.message; });
-
+// ===== CONFIG: paste your Supabase values (Project Settings > API) =====
 const SUPABASE_URL = 'https://vpmwtdmmeohafatjjnre.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UR27JQrm_oDCf874zv_Kzg_XbBQ1GDU';
-
+// ======================================================================
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (s) => document.querySelector(s);
-
+// ---- dark mode (dashboards only): remembered on this device; follows the phone/PC setting until you choose ----
 const THEME_KEY = 'cdm-theme';
 function applyTheme(dark) {
   document.body.classList.toggle('dark', dark);
@@ -21,6 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const f2 = (n) => Number(n).toFixed(2);
 let me, D = {}, tab = 'home', calDay = new Date(), calMonth = new Date(), q = '', selClass = null, gYear = 'all', gSec = 'all', gq = '', timer;
 
+// true while the person is typing in / has changed any field on the page, so the auto-refresh must not rebuild it
 function formBusy() {
   const v = document.querySelector('#view'); if (!v) return false;
   const a = document.activeElement;
@@ -30,12 +32,12 @@ function formBusy() {
 }
 const key = () => `${me.role}:${me.id}`;
 const fail = (e) => { if (e) { $('#banner').hidden = false; $('#banner').textContent = e.message || e; } };
-
+// banner message: kind 'good' = green, 'warn' = amber, none = red (errors)
 function notice(m, kind) {
   if (m && typeof m === 'object') { kind = m.kind; m = m.text; }
   const b = $('#banner'); b.hidden = false; b.textContent = m; b.className = 'err' + (kind ? ' ' + kind : '');
 }
-
+// asks the server (Supabase Edge Function) to email the student; the server reads the address from the database
 async function sendApprovalEmail(regId, p) {
   const who = p ? p.name : 'the account';
   try {
@@ -48,10 +50,10 @@ async function sendApprovalEmail(regId, p) {
     return { kind: 'warn', text: who + ' was approved, but the email could not be sent (' + (e.message || 'server error') + '). The account is still approved; check that the send-approval-email function is deployed.' };
   }
 }
-const classGrade = (e) => (Number(e.midterm_score) + Number(e.final_score)) / 2; 
+const classGrade = (e) => (Number(e.midterm_score) + Number(e.final_score)) / 2; // automatic calculation
 const passed = (g) => g <= 3.0;
 
-
+// ---- schedule helpers ("MWF 8:00–9:00 AM", "TTh ...", "Sat ...") ----
 function days(s) {
   const t = (s || '').split(' ')[0];
   if (t.startsWith('Sat')) return [6];
@@ -70,7 +72,7 @@ const dayName = (d) => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 const annDate = (a) => { const d = new Date((a.date || '').replace('Sept', 'Sep')); return isNaN(d) ? null : d; };
 
-
+// ---- data ----
 async function load() {
   const get = async (p) => { const { data, error } = await p; fail(error); return data || []; };
   let activeMissing = false;
@@ -677,7 +679,19 @@ V.notes = () => {
 };
 
 // ---- render + events ----
+// ---- keep the user signed in across refresh / F5 ----
+const SESS_KEY = 'cdm_session', SESS_DAYS = 7;
+function saveSession() { try { if (me) localStorage.setItem(SESS_KEY, JSON.stringify({ me, tab, t: Date.now() })); } catch (e) {} }
+function clearSession() { try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
+function readSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESS_KEY) || 'null');
+    if (!s || !s.me || !s.me.id || !s.me.role || Date.now() - s.t > SESS_DAYS * 864e5) { clearSession(); return null; }
+    return s;
+  } catch (e) { return null; }
+}
 function render() {
+  saveSession();
   const unread = myNotes().filter((n) => !D.reads.has(n.id)).length;
   const items = [['home', '🏠', 'Home'], ['people', '👥', 'Accounts'], ['grades', '📝', 'Grades'], ['classes', '📘', 'Subjects'], ['calendar', '🗓️', 'Schedule'], ['numbers', '🎫', 'Student Nos'], ['profile', '👤', 'Profile']];
   const adm = me.role === 'admin'; document.body.classList.add('adm');
@@ -725,7 +739,7 @@ async function savePhoto(file) {
     D.myphoto = url;
   } finally { if (btn) btn.disabled = false; render(); }
 }
-function doLogout() { $('#mmenu').hidden = true; document.body.classList.remove('adm'); setMenu(false); clearInterval(timer); me = null; $('#app').hidden = true; $('#login').hidden = false; $('#pass').value = ''; $('#err').textContent = ''; stage('choose'); }
+function doLogout() { clearSession(); $('#mmenu').hidden = true; document.body.classList.remove('adm'); setMenu(false); clearInterval(timer); me = null; $('#app').hidden = true; $('#login').hidden = false; $('#pass').value = ''; $('#err').textContent = ''; stage('choose'); }
 function setMenu(open) { $('#drawer').hidden = !open; $('#scrim').hidden = !open; $('#hmenu').setAttribute('aria-expanded', open); document.body.classList.toggle('noscroll', open); }
 $('#scrim').addEventListener('click', () => setMenu(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
@@ -842,18 +856,26 @@ async function signIn() {
     if (error) throw error;
     if (!data) { err.textContent = 'Incorrect username, password or role (or the account is deactivated).'; return; }
     me = { role, id: data.id, name: data.name, username: data.username };
-    tab = 'home'; gYear = 'all'; gSec = 'all'; gq = ''; $('#banner').hidden = true;
-    $('#login').hidden = true; $('#app').hidden = false; $('#who').textContent = `${me.name} (${role})`;
-    await load();
-    const self = me.role === 'student' ? meStudent() : me.role === 'instructor' ? D.instructors.find((i) => i.id === me.id) : null;
-    if (self && self.active === false) { me = null; $('#app').hidden = true; $('#login').hidden = false; err.textContent = 'This account is inactive. Please contact the administrator.'; return; }
-    render(); scrollTo(0, 0);
-    clearInterval(timer);
-    timer = setInterval(async () => { await load(); if (tab !== 'search' && !['gq', 'aq'].includes(document.activeElement?.id) && !(tab === 'people' && AF.open) && !document.activeElement?.closest('td') && !(tab === 'profile' && ['cpcur', 'cpnew', 'cpnew2'].some((id) => $('#' + id)?.value)) && !formBusy()) render(); }, 30000);
+    await startApp('home', err);
   } catch (e) {
     err.textContent = 'Sign-in failed: ' + (e.message || e);
     $('#login').hidden = false; $('#app').hidden = true;
   } finally { btn.disabled = false; btn.textContent = 'Sign In'; }
+}
+// shows the dashboard for the current `me` (used by sign-in and by the auto-restore after a refresh)
+async function startApp(startTab, err) {
+  {
+    tab = startTab; gYear = 'all'; gSec = 'all'; gq = ''; $('#banner').hidden = true;
+    $('#login').hidden = true; $('#app').hidden = false; $('#who').textContent = `${me.name} (${me.role})`;
+    await load();
+    const self = me.role === 'student' ? meStudent() : me.role === 'instructor' ? D.instructors.find((i) => i.id === me.id) : null;
+    if ((me.role !== 'admin' && !self) || (self && self.active === false)) { me = null; clearSession(); $('#app').hidden = true; $('#login').hidden = false; if (err) err.textContent = self ? 'This account is inactive. Please contact the administrator.' : 'Your session has expired. Please sign in again.'; return false; }
+    if (!V[tab]) tab = 'home';
+    render(); scrollTo(0, 0);
+    clearInterval(timer);
+    timer = setInterval(async () => { await load(); if (tab !== 'search' && !['gq', 'aq'].includes(document.activeElement?.id) && !(tab === 'people' && AF.open) && !document.activeElement?.closest('td') && !(tab === 'profile' && ['cpcur', 'cpnew', 'cpnew2'].some((id) => $('#' + id)?.value)) && !formBusy()) render(); }, 30000);
+    return true;
+  }
 }
 $('#go').onclick = signIn;
 ['user', 'pass'].forEach((id) => $('#' + id).addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn(); }));
@@ -1002,11 +1024,20 @@ async function sendCode(resend) {
   const btn = $('#fpsend'); btn.disabled = true; btn.textContent = 'Sending…';
   if (resend === true) $('#fpresend').disabled = true;
   try {
+    const NOACC = 'Wrong email: no ' + $('#role').value.replace('instructor', 'teacher') + ' account is registered with this email. Please check it and try again.';
+    // 1) ask the database if the email has an account (needs the email_registered() SQL function; skipped if it does not exist yet)
+    try {
+      const chk = await sb.rpc('email_registered', { p_email: mail, p_role: $('#role').value });
+      if (!chk.error && chk.data === false) { sayFp(NOACC); if (resend === true) fpCooldown(0); return; }
+    } catch (_) { /* fall through to the edge function */ }
     const { data, error } = await sb.functions.invoke('send-reset-code', { body: { email: mail, role: $('#role').value } });
     if (error) throw error;
-    if (data && data.ok === false) { sayFp(data.error || 'Could not send the code. Please try again.'); if (resend === true) fpCooldown(0); return; }
+    if (data && (data.ok === false || data.found === false || data.exists === false)) {
+      const notFound = data.found === false || data.exists === false || /not\s*(found|registered|exist)|no account|invalid email/i.test(data.error || '');
+      sayFp(notFound || !data.error ? NOACC : data.error); if (resend === true) fpCooldown(0); return;
+    }
     fpEmail = mail; fpStep(2); $('#fpcode').value = ''; fpCooldown(60);
-    sayFp('If that email is registered, a 6-digit code is on its way. It expires in 10 minutes.', true);
+    sayFp('A 6-digit code was sent to ' + mail + '. It expires in 10 minutes.', true);
   } catch (e) {
     console.error('send-reset-code failed', e);
     const st = e && e.context && e.context.status;
@@ -1040,3 +1071,13 @@ $('#fpgo').onclick = doReset;
 $('#fpresend').onclick = () => sendCode(true);
 $('#fpmail').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCode(); });
 $('#fpcode').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+
+// ---- on page load: if the user was signed in, go straight back to their dashboard ----
+(async () => {
+  const saved = readSession();
+  if (!saved || !sb) return;
+  me = saved.me;
+  $('#login').hidden = true; // avoid a flash of the login screen
+  try { await startApp(saved.tab, null); }
+  catch (e) { me = null; $('#app').hidden = true; $('#login').hidden = false; stage('choose'); }
+})();
