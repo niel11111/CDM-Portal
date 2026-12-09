@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CDM Portal</title>
 <link rel="icon" href="cdm.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a5f30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CDM Portal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* loading screen (inline so it paints before style.css arrives) */
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff;font-family:system-ui,sans-serif;background-color:#04230f;background-image:radial-gradient(120% 80% at 50% 25%,#0f8a45 0%,#0a5f30 45%,#04230f 100%);transition:opacity .5s ease,visibility .5s}
@@ -116,6 +123,9 @@
 <script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
 <script src="app.js"></script>
 <script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+</script>
+<script>
 (function(){
   var sp=document.getElementById('splash'),start=Date.now(),done=false;
   function hide(){
@@ -125,7 +135,7 @@
   }
   function ready(){var wait=Math.max(0,900-(Date.now()-start));setTimeout(hide,wait);}
   if(document.readyState==='complete')ready();else window.addEventListener('load',ready);
-  setTimeout(hide,10000);
+  setTimeout(hide,10000); /* never leave users stuck on a slow connection */
 })();
 </script>
 </body>
