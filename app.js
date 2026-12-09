@@ -1,12 +1,12 @@
-// show any script error on screen so buttons never fail silently
+
 window.addEventListener('error', (e) => { const m = document.querySelector('#err'); if (m) m.textContent = 'Error: ' + e.message; });
-// ===== CONFIG: paste your Supabase values (Project Settings > API) =====
+
 const SUPABASE_URL = 'https://vpmwtdmmeohafatjjnre.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UR27JQrm_oDCf874zv_Kzg_XbBQ1GDU';
-// ======================================================================
+
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (s) => document.querySelector(s);
-// ---- dark mode (dashboards only): remembered on this device; follows the phone/PC setting until you choose ----
+
 const THEME_KEY = 'cdm-theme';
 function applyTheme(dark) {
   document.body.classList.toggle('dark', dark);
@@ -22,7 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const f2 = (n) => Number(n).toFixed(2);
 let me, D = {}, tab = 'home', calDay = new Date(), calMonth = new Date(), q = '', selClass = null, gYear = 'all', gSec = 'all', gq = '', timer;
 
-// true while the person is typing in / has changed any field on the page, so the auto-refresh must not rebuild it
+
 function formBusy() {
   const v = document.querySelector('#view'); if (!v) return false;
   const a = document.activeElement;
@@ -32,12 +32,12 @@ function formBusy() {
 }
 const key = () => `${me.role}:${me.id}`;
 const fail = (e) => { if (e) { $('#banner').hidden = false; $('#banner').textContent = e.message || e; } };
-// banner message: kind 'good' = green, 'warn' = amber, none = red (errors)
+
 function notice(m, kind) {
   if (m && typeof m === 'object') { kind = m.kind; m = m.text; }
   const b = $('#banner'); b.hidden = false; b.textContent = m; b.className = 'err' + (kind ? ' ' + kind : '');
 }
-// asks the server (Supabase Edge Function) to email the student; the server reads the address from the database
+
 async function sendApprovalEmail(regId, p) {
   const who = p ? p.name : 'the account';
   try {
@@ -50,10 +50,10 @@ async function sendApprovalEmail(regId, p) {
     return { kind: 'warn', text: who + ' was approved, but the email could not be sent (' + (e.message || 'server error') + '). The account is still approved; check that the send-approval-email function is deployed.' };
   }
 }
-const classGrade = (e) => (Number(e.midterm_score) + Number(e.final_score)) / 2; // automatic calculation
+const classGrade = (e) => (Number(e.midterm_score) + Number(e.final_score)) / 2; 
 const passed = (g) => g <= 3.0;
 
-// ---- schedule helpers ("MWF 8:00–9:00 AM", "TTh ...", "Sat ...") ----
+
 function days(s) {
   const t = (s || '').split(' ')[0];
   if (t.startsWith('Sat')) return [6];
@@ -93,7 +93,7 @@ async function load() {
   hasActive = !activeMissing;
   D = { students, instructors, classes, enrollments, announcements, notifications, pending, reads: new Set(reads.map((r) => r.notification_id)), official, myphoto: (me_photo[0] && me_photo[0].photo) || '', schedreqs: schedRes.error ? [] : (schedRes.data || []), schedMissing: !!schedRes.error };
 }
-function schedReqs() { if (me.role === 'student') return Promise.resolve({ data: [] }); let q = sb.from('schedule_requests').select('*').order('created_at', { ascending: false }); if (me.role === 'instructor') q = q.eq('instructor_id', me.id); return q; }
+function schedReqs() { return Promise.resolve({ data: [] }); } // schedule change requests removed
 const meStudent = () => D.students.find((s) => s.id === me.id);
 const cls = (id) => D.classes.find((c) => c.id === id);
 const myClasses = () => me.role === 'student' ? D.enrollments.filter((e) => e.student_id === me.id).map((e) => cls(e.class_id)).filter(Boolean)
@@ -151,7 +151,6 @@ function adminHome() {
   return `<div class="dh"><h2>Welcome back, ${esc(first)}</h2><p>${new Date().toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
   <div class="idtop">${idCard()}</div><div class="kpis">${kpi('cap', 'Total Students', st.length, st.filter(isActive).length + ' active', 'data-t="people" data-av="students"')}${kpi('teach', 'Total Teachers', tc.length, tc.filter(isActive).length + ' active', 'data-t="people" data-av="teachers"')}${kpi('book', 'Total Subjects', D.classes.length, 'sections offered', 'data-t="classes"')}${kpi('pend', 'Pending Requests', pd.length, pd.length ? 'needs your review' : 'all caught up', 'data-scroll="pend"')}</div>
   <div class="reqs" id="pend">${grp('Student requests', 'student')}${grp('Teacher requests', 'instructor')}</div>
-  ${schedPanel()}
   ${annList(D.announcements, true)}`;
 }
 
@@ -381,7 +380,7 @@ V.classes = () => {
   const chips = !admin ? '' : `<div class="chips">${['all', ...progList()].map((n) => `<button type="button" class="chip ${CF.prog === n ? 'on' : ''}" data-cf="${esc(n)}">${n === 'all' ? 'All programs' : esc(progAbbr(n))} <small>${n === 'all' ? all.length : all.filter((c) => progOf(c) === n).length}</small></button>`).join('')}</div>`;
   const semChips = `<div class="chips">${['all', ...SEMS].map((n) => `<button type="button" class="chip ${CF.sem === n ? 'on' : ''}" data-sf="${n}">${n === 'all' ? 'Both semesters' : n}</button>`).join('')}</div>`;
   const bySem = SEMS.filter((sm) => CF.sem === 'all' || sm === CF.sem).map((sm) => { const g = list.filter((c) => semOf(c) === sm); return (g.length || admin) ? `<h3>${sm} <span class="muted">(${g.length})</span></h3>${g.map(card).join('') || '<div class="card muted">No subjects in this semester yet.</div>'}` : ''; }).join('');
-  return `<h2>${admin ? 'All Subjects' : 'My Subjects'}</h2>${semChips}${form}${chips}${schedHist()}${list.length || admin ? bySem : '<div class="card muted">No subjects yet.</div>'}`;
+  return `<h2>${admin ? 'All Subjects' : 'My Subjects'}</h2>${semChips}${form}${chips}${list.length || admin ? bySem : '<div class="card muted">No subjects yet.</div>'}`;
 };
 const secOpts = (prog, year) => [...new Set(D.students.filter((x) => x.program === prog && x.year === year).map((x) => x.section).filter(Boolean))].sort();
 const pickSec = (v, prog, year) => !v ? 'All sections' : (secOpts(prog, year).find((x) => x.toLowerCase() === v.toLowerCase()) || v.toUpperCase());
@@ -600,7 +599,6 @@ function showClass(id) {
   const m = document.createElement('div'); m.id = 'cmodal'; m.className = 'mback';
   m.innerHTML = `<div class="msheet" role="dialog" aria-modal="true" aria-label="Class details"><h3>${esc(c.code)}</h3><div class="muted">${esc(c.title)}</div>
     <div class="info">${me.role === 'student' ? '' : row('Section', c.section)}${row('Units', c.units)}${row('Days', days(c.schedule).map((d) => full[d]).join(', '))}${row('Time', r ? fmtClock(r[0]) + ' – ' + fmtClock(r[1]) : c.schedule)}${row('Room', c.room || 'TBA')}${row('Instructor', ins?.name || 'TBA')}${me.role === 'student' && ins ? row('Office hours', ins.office) : ''}${extra}</div>
-    ${me.role === 'instructor' && c.instructor_id === me.id ? `<button type="button" data-reqsched="${esc(c.id)}" style="width:100%;margin-top:14px">Request schedule change</button>` : ''}
     <button type="button" class="alt" data-closem style="width:100%;margin-top:10px">Close</button></div>`;
   m.addEventListener('click', (e) => { if (e.target === m) closeClass(); });
   document.body.append(m); document.body.classList.add('noscroll'); m.querySelector('button').focus();
@@ -772,10 +770,6 @@ async function onClick(e) {
   else if (t.id === 'pickphoto') $('#photo').click();
   else if (t.id === 'addsub') await addSubject();
   else if (t.dataset.delcls) await delSubject(t.dataset.delcls);
-  else if (t.dataset.reqsched) showSchedReq(t.dataset.reqsched);
-  else if (t.id === 'srsend') await sendSchedReq();
-  else if (t.dataset.sra) await decideSched(t.dataset.sra, true);
-  else if (t.dataset.srd) await decideSched(t.dataset.srd, false);
   else if (t.id === 'newann') { annOpen = !annOpen; annEdit = null; annDel = null; render(); }
   else if (t.dataset.editann) { annEdit = t.dataset.editann; annDel = null; annOpen = false; render(); }
   else if (t.dataset.cancelann) { annEdit = null; render(); }
