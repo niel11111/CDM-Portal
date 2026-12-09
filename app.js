@@ -1,12 +1,12 @@
-
+// show any script error on screen so buttons never fail silently
 window.addEventListener('error', (e) => { const m = document.querySelector('#err'); if (m) m.textContent = 'Error: ' + e.message; });
-
+// ===== CONFIG: paste your Supabase values (Project Settings > API) =====
 const SUPABASE_URL = 'https://vpmwtdmmeohafatjjnre.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UR27JQrm_oDCf874zv_Kzg_XbBQ1GDU';
-
+// ======================================================================
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = (s) => document.querySelector(s);
-
+// ---- dark mode (dashboards only): remembered on this device; follows the phone/PC setting until you choose ----
 const THEME_KEY = 'cdm-theme';
 function applyTheme(dark) {
   document.body.classList.toggle('dark', dark);
@@ -22,7 +22,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const f2 = (n) => Number(n).toFixed(2);
 let me, D = {}, tab = 'home', calDay = new Date(), calMonth = new Date(), q = '', selClass = null, gYear = 'all', gSec = 'all', gq = '', timer;
 
-
+// true while the person is typing in / has changed any field on the page, so the auto-refresh must not rebuild it
 function formBusy() {
   const v = document.querySelector('#view'); if (!v) return false;
   const a = document.activeElement;
@@ -32,12 +32,12 @@ function formBusy() {
 }
 const key = () => `${me.role}:${me.id}`;
 const fail = (e) => { if (e) { $('#banner').hidden = false; $('#banner').textContent = e.message || e; } };
-
+// banner message: kind 'good' = green, 'warn' = amber, none = red (errors)
 function notice(m, kind) {
   if (m && typeof m === 'object') { kind = m.kind; m = m.text; }
   const b = $('#banner'); b.hidden = false; b.textContent = m; b.className = 'err' + (kind ? ' ' + kind : '');
 }
-
+// asks the server (Supabase Edge Function) to email the student; the server reads the address from the database
 async function sendApprovalEmail(regId, p) {
   const who = p ? p.name : 'the account';
   try {
@@ -50,10 +50,10 @@ async function sendApprovalEmail(regId, p) {
     return { kind: 'warn', text: who + ' was approved, but the email could not be sent (' + (e.message || 'server error') + '). The account is still approved; check that the send-approval-email function is deployed.' };
   }
 }
-const classGrade = (e) => (Number(e.midterm_score) + Number(e.final_score)) / 2; 
+const classGrade = (e) => (Number(e.midterm_score) + Number(e.final_score)) / 2; // automatic calculation
 const passed = (g) => g <= 3.0;
 
-
+// ---- schedule helpers ("MWF 8:00–9:00 AM", "TTh ...", "Sat ...") ----
 function days(s) {
   const t = (s || '').split(' ')[0];
   if (t.startsWith('Sat')) return [6];
